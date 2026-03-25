@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gà Kon - Lịch sử Chi Tiết</title>
+    <style>
+        :root {
+            --bg: #0d1117; --card: #161b22; --accent: #238636;
+            --text: #e6edf3; --border: #30363d; --blue: #58a6ff; --purple: #8957e5;
+        }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 10px; }
+        .container { max-width: 450px; margin: auto; }
+        h3 { color: var(--blue); text-align: center; margin: 10px 0; text-transform: uppercase; }
+        .card { background: var(--card); padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; }
+        label { display: block; font-size: 0.75em; color: #8b949e; margin-bottom: 4px; }
+        input { width: 100%; background: #0d1117; border: 1px solid var(--border); color: white; padding: 10px; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        .money-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 5px; }
+        .add-row { display: flex; gap: 8px; margin-top: 5px; }
+        .btn-add { background: var(--accent); color: white; border: none; padding: 0 15px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .table-container { max-height: 180px; overflow-y: auto; border-top: 1px solid var(--border); margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 10px 5px; border-bottom: 1px solid var(--border); font-size: 0.9em; }
+        .status-btn { background: #21262d; color: #8b949e; border: 1px solid var(--border); padding: 6px 10px; border-radius: 20px; font-size: 0.7em; cursor: pointer; }
+        .paid { background: rgba(46, 160, 67, 0.2); color: #3fb950; border-color: #238636; }
+        .summary { background: #161b22; padding: 15px; border-radius: 10px; border-left: 4px solid var(--blue); }
+        .per-head { color: #fbbf24; font-weight: bold; font-size: 1.3em; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .btn-pay { background: var(--blue); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-save-log { background: var(--purple); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        
+        /* Lịch sử */
+        .history-card { background: #0d1117; border: 1px dashed var(--border); margin-top: 15px; padding: 10px; border-radius: 10px; }
+        .log-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #21262d; }
+        .log-info { font-size: 0.85em; }
+        .btn-view { background: #21262d; color: var(--blue); border: 1px solid var(--blue); padding: 4px 10px; border-radius: 4px; font-size: 0.75em; cursor: pointer; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card); width: 85%; padding: 20px; border-radius: 15px; border: 1px solid var(--border); position: relative; }
+        .close-btn { margin-top: 20px; padding: 12px 40px; border-radius: 8px; border: none; background: #da3633; color: white; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>🏸 Gà Kon Tập Chơi</h3>
+    
+    <div class="card">
+        <label>Ngày & Giờ</label>
+        <input type="datetime-local" id="date" oninput="saveCurrentState()">
+        <div class="money-grid">
+            <div><label>Tiền sân</label><input type="tel" id="f1" oninput="fmt(this)" placeholder="0"></div>
+            <div><label>Tiền cầu</label><input type="tel" id="f2" oninput="fmt(this)" placeholder="0"></div>
+            <div><label>Khác</label><input type="tel" id="f3" oninput="fmt(this)" placeholder="0"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="add-row">
+            <input type="text" id="pName" placeholder="Tên thành viên..." style="flex:1">
+            <button class="btn-add" id="btnAdd">THÊM</button>
+        </div>
+        <div class="table-container">
+            <table><tbody id="list"></tbody></table>
+        </div>
+    </div>
+
+    <div class="summary">
+        <div class="row" style="display:flex; justify-content:space-between"><span>Sĩ số: <b id="count">0</b></span> <span>Tổng: <b id="total">0</b></span></div>
+        <div class="row" style="margin-top:10px">
+            <span style="font-weight:bold">MỖI NGƯỜI:</span>
+            <span class="per-head"><span id="per">0</span> đ</span>
+        </div>
+        <div class="btn-group">
+            <button class="btn-pay" onclick="showQR()">💳 QUÉT MÃ</button>
+            <button class="btn-save-log" onclick="saveToHistory()">💾 LƯU LẠI</button>
+        </div>
+    </div>
+
+    <div class="history-card">
+        <div style="font-size: 0.8em; color: var(--purple); font-weight: bold; margin-bottom: 5px;">🕒 LỊCH SỬ BUỔI TẬP</div>
+        <div id="historyList"></div>
+        <button onclick="clearHistory()" style="background:none; border:none; color:#f85149; font-size:0.7em; margin-top:10px; width:100%">Xóa vĩnh viễn lịch sử</button>
+    </div>
+</div>
+
+<div id="detailModal" class="modal">
+    <div class="modal-content" id="detailContent"></div>
+    <button class="close-btn" onclick="document.getElementById('detailModal').style.display='none'">ĐÓNG</button>
+</div>
+
+<div id="qrModal" class="modal">
+    <img id="qrImg" src="" style="width: 250px; height: 250px; background: white; padding: 10px; border-radius: 10px;">
+    <p id="qrInfo" style="color:#fbbf24; margin-top:15px; font-weight:bold;"></p>
+    <button class="close-btn" onclick="document.getElementById('qrModal').style.display='none'">ĐÓNG</button>
+</div>
+
+<script>
+    const BANK = "vietcombank", STK = "1017409554", NAME = "LAI VIET HOANG";
+    let players = JSON.parse(localStorage.getItem('gk_p')) || [];
+    let history = JSON.parse(localStorage.getItem('gk_h')) || [];
+
+    window.onload = () => {
+        const s = JSON.parse(localStorage.getItem('gk_c')) || {f1:"", f2:"", f3:"", date: new Date().toLocaleString('sv-SE').slice(0, 16)};
+        document.getElementById('f1').value = s.f1; document.getElementById('f2').value = s.f2;
+        document.getElementById('f3').value = s.f3; document.getElementById('date').value = s.date;
+        renderHistory(); updateAll();
+    };
+
+    document.getElementById('btnAdd').onclick = () => {
+        const i = document.getElementById('pName');
+        if (i.value.trim()) { players.push({ name: i.value.trim(), paid: false }); i.value = ""; saveCurrentState(); }
+    };
+
+    function fmt(el) { el.value = el.value.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ","); saveCurrentState(); }
+
+    function saveCurrentState() {
+        localStorage.setItem('gk_p', JSON.stringify(players));
+        localStorage.setItem('gk_c', JSON.stringify({
+            f1: document.getElementById('f1').value, f2: document.getElementById('f2').value,
+            f3: document.getElementById('f3').value, date: document.getElementById('date').value
+        }));
+        updateAll();
+    }
+
+    function updateAll() {
+        const tbody = document.getElementById('list');
+        tbody.innerHTML = players.map((p, i) => `
+            <tr>
+                <td>${p.name}</td>
+                <td style="text-align:right">
+                    <button class="status-btn ${p.paid?'paid':''}" onclick="players[${i}].paid=!players[${i}].paid;saveCurrentState()">${p.paid?'Đã trả':'Chưa trả'}</button>
+                    <button onclick="players.splice(${i},1);saveCurrentState()" style="color:red; background:none; border:none; margin-left:10px">×</button>
+                </td>
+            </tr>`).join('');
+        document.getElementById('count').innerText = players.length;
+        const v = (id) => parseInt(document.getElementById(id).value.replace(/,/g,"")) || 0;
+        const total = v('f1') + v('f2') + v('f3');
+        document.getElementById('total').innerText = total.toLocaleString();
+        const per = players.length > 0 ? Math.ceil((total / players.length) / 1000) * 1000 : 0;
+        document.getElementById('per').innerText = per.toLocaleString();
+        window.currentPer = per;
+    }
+
+    function saveToHistory() {
+        if (window.currentPer <= 0) return alert("Nhập tiền đã Hoàng ơi!");
+        const log = {
+            d: document.getElementById('date').value.replace('T', ' '),
+            s: document.getElementById('f1').value || "0",
+            c: document.getElementById('f2').value || "0",
+            k: document.getElementById('f3').value || "0",
+            p: window.currentPer,
+            m: players.map(x => (x.paid ? '✅ ' : '❌ ') + x.name)
+        };
+        history.unshift(log);
+        if (history.length > 30) history.pop();
+        localStorage.setItem('gk_h', JSON.stringify(history));
+        renderHistory();
+        alert("Đã lưu lịch sử chi tiết!");
+    }
+
+    function renderHistory() {
+        const hList = document.getElementById('historyList');
+        if (history.length === 0) { hList.innerHTML = "<div style='font-size:0.7em; padding:10px;'>Chưa có dữ liệu.</div>"; return; }
+        hList.innerHTML = history.map((h, i) => `
+            <div class="log-item">
+                <div class="log-info">
+                    <b>📅 ${h.d.split(' ')[0]}</b><br>
+                    <small style="color:#8b949e">${h.p.toLocaleString()}đ / người</small>
+                </div>
+                <button class="btn-view" onclick="showDetail(${i})">XEM CHI TIẾT</button>
+            </div>`).join('');
+    }
+
+    function showDetail(idx) {
+        const h = history[idx];
+        document.getElementById('detailContent').innerHTML = `
+            <h4 style="color:var(--blue); margin:0 0 15px 0; text-align:center">CHI TIẾT BUỔI TẬP</h4>
+            <div style="font-size:0.9em; line-height:1.8">
+                <p><b>Thời gian:</b> ${h.d}</p>
+                <p><b>Tiền sân:</b> ${h.s}đ</p>
+                <p><b>Tiền cầu:</b> ${h.c}đ</p>
+                <p><b>Khác:</b> ${h.k}đ</p>
+                <p style="color:#fbbf24; border-top:1px solid #333; padding-top:10px"><b>Mỗi người:</b> ${h.p.toLocaleString()}đ</p>
+                <p><b>Thành viên (${h.m.length}):</b></p>
+                <div style="max-height:120px; overflow-y:auto; background:#0d1117; padding:10px; border-radius:5px; font-size:0.85em; color:#8b949e">
+                    ${h.m.join('<br>')}
+                </div>
+            </div>`;
+        document.getElementById('detailModal').style.display = 'flex';
+    }
+
+    function clearHistory() { if(confirm("Xóa vĩnh viễn lịch sử?")) { history = []; localStorage.setItem('gk_h', "[]"); renderHistory(); } }
+
+    function showQR() {
+        if (!window.currentPer || window.currentPer <= 0) return;
+        const desc = encodeURIComponent("Cau long " + document.getElementById('date').value.split('T')[0]);
+        document.getElementById('qrImg').src = `https://img.vietqr.io/image/${BANK}-${STK}-compact.png?amount=${window.currentPer}&addInfo=${desc}&accountName=${encodeURIComponent(NAME)}`;
+        document.getElementById('qrInfo').innerText = "Số tiền: " + window.currentPer.toLocaleString() + " VNĐ";
+        document.getElementById('qrModal').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
